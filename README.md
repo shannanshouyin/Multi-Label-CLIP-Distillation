@@ -1,6 +1,6 @@
 # Multi-Label CLIP Distillation
 
-This is a PyTorch project for image-level multi-label recognition with a frozen CLIP zero-shot teacher and a MobileNetV3-Large student.
+This is a PyTorch project for image-level multi-label recognition with **a funetined CLIP  teacher** and **a MobileNetV3-Large student**.
 
 The model predicts independent sigmoid probabilities for:
 
