@@ -1,0 +1,11 @@
+torch
+torchvision
+open_clip_torch
+pandas
+numpy
+pillow
+tqdm
+scikit-learn
+pyyaml
+httpx[socks]
+openpyxl

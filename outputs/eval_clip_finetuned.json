@@ -1,0 +1,45 @@
+{
+  "mAP": 0.7318143035190018,
+  "macro_f1": 0.6672512346808122,
+  "micro_f1": 0.6717032967032966,
+  "mean_auc": 0.9235093281234009,
+  "per_class_ap": [
+    0.5145838012809754,
+    0.7506480085341753,
+    0.7786532270900482,
+    0.8833721771708084
+  ],
+  "per_class_auc": [
+    0.9034215510366826,
+    0.892448559355376,
+    0.9319783009622581,
+    0.966188901139287
+  ],
+  "per_class_f1": [
+    0.509090909090909,
+    0.6948051948051948,
+    0.7045454545454546,
+    0.7605633802816901
+  ],
+  "thresholds": [
+    0.5,
+    0.5,
+    0.5,
+    0.5
+  ],
+  "labels": [
+    "door",
+    "table",
+    "chair",
+    "shelf"
+  ],
+  "csv": "data/csv/validation.csv",
+  "clip_model": "ViT-B-16",
+  "clip_pretrained": "laion2b_s34b_b88k",
+  "threshold": 0.5,
+  "clip_checkpoint": "checkpoints/clip/teacher_best.pth",
+  "clip_checkpoint_abs": "/home/pjk/git_pro/distill/checkpoints/clip/teacher_best.pth",
+  "clip_checkpoint_exists": true,
+  "clip_checkpoint_size": 598602215,
+  "clip_checkpoint_mtime": 1778233639.4506779
+}

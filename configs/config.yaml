@@ -1,0 +1,174 @@
+# =========================
+# 全局任务设置
+# =========================
+
+# 四个图像级多标签类别。所有 Dataset、Student 输出层、CLIP prompt、metrics 都会使用这个顺序。
+labels: ["door", "table", "chair", "shelf"]
+
+# 运行设备。训练/评估脚本会优先使用 cuda；如果机器没有 CUDA，代码会自动回退到 CPU。
+device: "cuda"
+
+# 图像输入尺寸。Student 训练、Student 评估、CLIP 数据预处理都会使用 224。
+image_size: 224
+
+# DataLoader 线程数。内存紧张或 Windows/部分服务器环境出问题时可改成 0 或 2。
+num_workers: 4
+
+# 多标签二值化阈值。只影响 F1 等阈值型指标，不影响 mAP/AUC。
+threshold: 0.5
+
+# 是否在评估时自动为每个类别搜索 F1 最优阈值。
+# 默认 false，表示使用上面的固定 threshold=0.5。
+# 临时开启也可以在 evaluate.py / evaluate_clip_zeroshot.py 命令中加 --optimize_thresholds。
+optimize_thresholds: false
+
+
+# =========================
+# 数据路径
+# =========================
+
+# CSV 中 filepath 为相对路径时，会相对这个目录查找图片。
+# 例如 CSV 中 fiftyone/open-images-v7/...jpg 会解析为 data/fiftyone/open-images-v7/...jpg。
+data_root: "data"
+
+# 监督训练用硬标签 CSV。用于 train_student_bce.py，也可用于 CLIP 微调。
+train_csv: "data/csv/train.csv"
+
+# 验证/测试 CSV。用于 Student 验证、CLIP zero-shot 评估、CLIP 微调验证。
+val_csv: "data/csv/validation.csv"
+
+# 带 teacher soft label 的训练 CSV。用于 train_student_kd.py。
+# 格式需要包含 filepath,door,table,chair,shelf,t_door,t_table,t_chair,t_shelf。
+train_soft_csv: "data/csv/clip_soft.csv"
+
+
+# =========================
+# 输出目录
+# =========================
+# 模型权重保存目录。Student、CLIP 微调权重默认都保存在这里或其子目录。
+checkpoint_dir: "checkpoints"
+
+# JSON 指标、预测 CSV 等输出目录。
+output_dir: "outputs"
+
+
+# =========================
+# Student 训练参数
+# 作用脚本：
+# - train_student_bce.py
+# - train_student_kd.py
+# =========================
+
+# Student 模型类型。目前代码实现的是 torchvision MobileNetV3-Large。
+student_model: "mobilenet_v3_large"
+
+# Student 训练 batch size。用于 BCE baseline 和 KD 训练。
+batch_size: 32
+
+# Student 训练 epoch 数。用于 BCE baseline 和 KD 训练。
+epochs: 30
+
+# Student AdamW 学习率。
+lr: 1e-4
+
+# Student AdamW weight decay。
+weight_decay: 1e-4
+
+# KD 损失权重。仅用于 train_student_kd.py：
+# loss = BCE(hard_labels) + lambda_kd * BCE(teacher_probs)
+lambda_kd: 0.5
+
+
+# =========================
+# 类别不均衡处理
+# 作用脚本：
+# - train_student_bce.py
+# - train_student_kd.py
+# - finetune_clip_teacher.py
+#
+# 当前数据特点：door/shelf 较少，chair/table 较多，全负标签图片较多。
+# 建议开启 pos_weight 和 weighted sampler。
+# =========================
+
+# 是否为 BCEWithLogitsLoss 自动计算 pos_weight。
+# 计算方式：每类 neg_count / pos_count，少数类会获得更大正样本权重。
+# BCE 训练：直接用于监督 BCE。
+# KD 训练：只用于 hard label 的 loss_sup，不用于 teacher soft label 的 loss_kd。
+# CLIP 微调：用于正/负 prompt margin 的 BCE。
+use_pos_weight: true
+
+# pos_weight 最大值，避免极少数类权重过大导致训练不稳定。
+pos_weight_clip_max: 10.0
+
+# 是否使用 WeightedRandomSampler。
+# 多标签样本权重由其包含的正类权重累加；全负样本使用 negative_sample_weight。
+use_weighted_sampler: true
+
+# 全负样本采样权重。越小，全负图片被采到的概率越低；不要设为 0。
+negative_sample_weight: 0.2
+
+# 单个类别采样权重上限，避免少数类被过度重复采样。
+sample_weight_clip_max: 10.0
+
+
+# =========================
+# CLIP Teacher 加载参数
+# 作用脚本：
+# - generate_clip_soft_labels.py
+# - evaluate_clip_zeroshot.py
+# - finetune_clip_teacher.py 的初始权重加载
+# =========================
+
+# CLIP 架构名。ViT-B-16、ViT-B-32 等，必须和 checkpoint 对应。
+clip_model: "ViT-B-16"
+
+# open_clip 的预训练 tag。仅当 clip_checkpoint 为空时用于自动下载/加载。
+clip_pretrained: "laion2b_s34b_b88k"
+
+# CLIP teacher 权重路径。
+#   原始 ViT-B-16:
+#   "checkpoints/clip/ViT-B-16-laion2b_s34b_b88k/open_clip_pytorch_model.bin"
+#   微调后 ViT-B-16:
+#   "checkpoints/clip/teacher_best.pth"
+
+clip_checkpoint: "checkpoints/clip/teacher_best.pth"
+
+
+# =========================
+# CLIP ViT-B-16 微调参数
+# 作用脚本：
+# - finetune_clip_teacher.py
+#
+# RTX 4060 8GB 推荐：
+# - 只解冻视觉塔最后 2 个 Transformer block
+# - batch_size=8
+# - grad_accum_steps=4
+# - 有效 batch size = 8 * 4 = 32
+# =========================
+
+# CLIP 微调 epoch 数。微调太久可能过拟合，建议先看 5-10 轮。
+clip_finetune_epochs: 10
+
+# CLIP 微调单步 batch size。8G 显存不够时改为 4。
+clip_finetune_batch_size: 8
+
+# 梯度累积步数。显存不够时可把 batch size 改 4，并把这里改 8，保持有效 batch size 约 32。
+clip_finetune_grad_accum_steps: 4
+
+# CLIP 微调学习率。只训练最后几层时建议 1e-5 左右。
+clip_finetune_lr: 1e-5
+
+# CLIP 微调 AdamW weight decay。
+clip_finetune_weight_decay: 5e-2
+
+# 解冻视觉 Transformer 最后多少个 block。8G 显存建议 1 或 2。
+clip_finetune_last_blocks: 2
+
+# 是否训练 CLIP 的 logit_scale。通常可以打开，有助于校准正/负 prompt 的分数尺度。
+clip_finetune_train_logit_scale: true
+
+# 梯度裁剪阈值，避免微调最后几层时梯度爆炸。
+clip_finetune_max_grad_norm: 1.0
+
+# CLIP 微调后的最佳 checkpoint 保存路径。后续生成软标签时，可把 clip_checkpoint 改成这个路径。
+clip_finetune_output: "checkpoints/clip/teacher_best.pth"
