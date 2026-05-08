@@ -48,21 +48,21 @@ You can avoid automatic downloads by manually downloading the CLIP checkpoint an
 Download this file from Hugging Face:
 
 ```text
-https://huggingface.co/laion/CLIP-ViT-B-32-laion2B-s34B-b79K/blob/main/open_clip_pytorch_model.bin
+https://huggingface.co/laion/CLIP-ViT-B-16-laion2B-s34B-b88K/blob/main/open_clip_pytorch_model.bin
 ```
 
 Put it here:
 
 ```text
-checkpoints/clip/ViT-B-32-laion2b_s34b_b79k/open_clip_pytorch_model.bin
+checkpoints/clip/ViT-B-16-laion2b_s34b_b88k/open_clip_pytorch_model.bin
 ```
 
 Then edit `configs/config.yaml`:
 
 ```yaml
-clip_model: "ViT-B-32"
-clip_pretrained: "laion2b_s34b_b79k"
-clip_checkpoint: "checkpoints/clip/ViT-B-32-laion2b_s34b_b79k/open_clip_pytorch_model.bin"
+clip_model: "ViT-B-16"
+clip_pretrained: "laion2b_s34b_b88k"
+clip_checkpoint: "checkpoints/clip/ViT-B-16-laion2b_s34b_b88k/open_clip_pytorch_model.bin"
 ```
 
 After that, run soft-label generation normally:
